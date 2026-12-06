@@ -1,0 +1,65 @@
+@host = http://localhost:3000
+@resource = gadgets
+
+### Тест 1. Створення товару з валідними даними та пробілами в текстових полях
+# Очікуємо 201 Created, очищені title і cpu та заголовок X-Response-Time
+POST {{host}}/{{resource}} HTTP/1.1
+Content-Type: application/json
+
+{
+  "title": "  Ноутбук ASUS ROG Strix 16  ",
+  "price": 52999.5,
+  "warrantyMonths": 24,
+  "cpu": "  Intel Core i9-14900HX  ",
+  "ramGb": 32
+}
+
+### Тест 2. Заборонене поле hackerField
+# Очікуємо 400 Bad Request і повідомлення property hackerField should not exist
+POST {{host}}/{{resource}} HTTP/1.1
+Content-Type: application/json
+
+{
+  "title": "  Планшет Galaxy Tab S10  ",
+  "price": -500,
+  "warrantyMonths": 12,
+  "cpu": "Snapdragon 8 Gen 3",
+  "ramGb": 12,
+  "hackerField": "malicious"
+}
+
+### Тест 3. Некоректні типи даних у числових полях
+# Очікуємо 400 Bad Request в уніфікованому форматі GlobalExceptionFilter
+POST {{host}}/{{resource}} HTTP/1.1
+Content-Type: application/json
+
+{
+  "title": "Смартфон Galaxy S24",
+  "price": "дорого",
+  "warrantyMonths": 0,
+  "cpu": "Exynos 2400",
+  "ramGb": "дванадцять"
+}
+
+### Тест 4. Трансформація query-параметра limit
+# Очікуємо 200 OK і масив з одного елемента
+GET {{host}}/{{resource}}?limit=1 HTTP/1.1
+
+### Тест 4а. Некоректний query-параметр limit
+# Очікуємо 400 Bad Request
+GET {{host}}/{{resource}}?limit=abc HTTP/1.1
+
+### Перевірка списку без обмежень
+GET {{host}}/{{resource}} HTTP/1.1
+
+### Часткове оновлення товару
+PATCH {{host}}/{{resource}}/gadget-1 HTTP/1.1
+Content-Type: application/json
+
+{
+  "price": 27900.99
+}
+
+### Неіснуючий товар
+# Очікуємо 404 Not Found у тому самому форматі помилки
+GET {{host}}/{{resource}}/missing-id HTTP/1.1
